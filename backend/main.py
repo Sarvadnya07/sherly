@@ -21,7 +21,11 @@ _ROOT = str(Path(__file__).resolve().parent.parent)
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-import sounddevice as sd
+# Audio hardware is optional for API-only and headless deployments.
+try:
+    import sounddevice as sd
+except Exception:
+    sd = None
 
 import config_manager
 import model_scanner
@@ -64,7 +68,8 @@ async def lifespan(app: FastAPI):
     logger.info("Sherly FastAPI Backend shutting down gracefully...")
     try:
         text_to_speech.stop_tts()
-        sd.stop()
+        if sd is not None:
+            sd.stop()
     except Exception as exc:
         logger.warning(f"Error releasing audio on shutdown: {exc}")
 

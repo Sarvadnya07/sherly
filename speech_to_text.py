@@ -10,7 +10,13 @@ from __future__ import annotations
 import threading
 
 import numpy as np
-import sounddevice as sd
+
+# Audio hardware is optional at import time: headless servers and CI runners
+# may not have a PortAudio host or microphone device available.
+try:
+    import sounddevice as sd
+except Exception:
+    sd = None
 
 # ---------------------------------------------------------------------------
 # Model — ultra-light profile, lazy loaded
@@ -60,6 +66,8 @@ def _pick_input_device() -> int | None:
     Priority: first non-virtual, non-loopback microphone.
     Falls back to sounddevice default (None = use system default).
     """
+    if sd is None:
+        return None
     try:
         devices = sd.query_devices()
         for idx, dev in enumerate(devices):
@@ -84,6 +92,9 @@ def record_audio(seconds: float = _RECORD_SECONDS, fs: int = _SAMPLE_RATE) -> np
     Capture audio from the selected mic using InputStream callback.
     Fix #2: wrapped in a thread with hard wall-clock timeout and clean stream termination.
     """
+    if sd is None:
+        return None
+
     frames: list[np.ndarray] = []
     error: list[Exception] = []
 
